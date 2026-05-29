@@ -1,0 +1,87 @@
+@using System.Drawing
+
+<HeadContent>
+    <style>
+        :root {
+            --board-bg: #1a1a2e;
+            --player1: #00ff00;
+            --player2: #ff00ff;
+        }
+    </style>
+</HeadContent>
+
+<div class="game">
+    <nav>
+        @for (byte i = 0; i < 7; i++)
+        {
+            var col = i;
+            <span @onclick="() => PlayPiece(col)">🔽 Col @(i+1)</span>
+        }
+    </nav>
+
+    <div class="status">
+        @winnerMessage
+        <button @onclick="ResetGame" style="@ResetStyle">Reset Game</button>
+        <span class="error">@errorMessage</span>
+        <span class="turn">@CurrentTurn</span>
+    </div>
+
+    <div class="board">
+        @for (int i = 0; i < 42; i++)
+        {
+            <div class="cell @(GetCellClass(i))"></div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Color Player1Color { get; set; } = ColorTranslator.FromHtml("#00ff00");
+    [Parameter] public Color Player2Color { get; set; } = ColorTranslator.FromHtml("#ff00ff");
+
+    @inject GameState State
+
+    private string winnerMessage = "";
+    private string errorMessage = "";
+
+    private string CurrentTurn => winnerMessage == "" ? $"Player {State.PlayerTurn}'s Turn" : "";
+    private string ResetStyle => winnerMessage == "" ? "display:none;" : "";
+
+    protected override void OnInitialized() => State.ResetBoard();
+
+    private string GetCellClass(int index)
+    {
+        int player = State.GetPieceAt(index);
+        if (player == 1) return "player1";
+        if (player == 2) return "player2";
+        return "";
+    }
+
+    private void PlayPiece(byte col)
+    {
+        errorMessage = "";
+        try
+        {
+            State.PlayPiece(col);
+            winnerMessage = State.CheckForWin() switch
+            {
+                GameState.WinState.Player1_Wins => "🎉 Player 1 Wins!",
+                GameState.WinState.Player2_Wins => "🎉 Player 2 Wins!",
+                GameState.WinState.Tie => "Empate!",
+                _ => ""
+            };
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    void ResetGame()
+    {
+        State.ResetBoard();
+        winnerMessage = "";
+        errorMessage = "";
+        StateHasChanged();
+    }
+}
